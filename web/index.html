@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Serial Test Web • Community</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/topology.css">
+  <script src="/topology.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">ST</span><div><h1>Serial Test Web <span>• Community</span></h1><p>网络拓扑与服务观测 / Network operations</p></div></div>
+    <div class="session-tools">
+      <span id="mode" class="pill" data-state="unknown">未连接 · Disconnected</span>
+      <button type="button" id="refresh" disabled>刷新</button>
+      <button type="button" id="pause" disabled>暂停刷新</button>
+      <button type="button" id="logout" hidden>退出连接</button>
+    </div>
+  </header>
+  <main>
+    <section id="connection" class="connection-card" aria-labelledby="connection-title">
+      <div>
+        <p class="eyebrow">LOCAL MONITOR / 01</p>
+        <h2 id="connection-title">连接监控中心</h2>
+        <p>输入服务端为你提供的查看令牌。它只用于当前页面的认证请求，不存储到浏览器，也不会发往外部网站。</p>
+      </div>
+      <form id="connect-form" autocomplete="off">
+        <label for="token">查看令牌 / Viewer token</label>
+        <div class="connect-fields"><input id="token" name="token" type="password" required maxlength="512" autocomplete="off" spellcheck="false" placeholder="输入查看令牌"><button type="submit" id="connect-button" class="primary">连接 / Connect</button></div>
+        <p id="connection-error" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <div id="notice" class="notice" role="status" aria-live="polite">连接后加载监控记录。页面不会凭空补造实测数据。</div>
+
+    <div id="dashboard" hidden>
+      <section class="hero strip" aria-label="快照概览">
+        <div><p class="eyebrow">01 / SNAPSHOT</p><h2>观测概览</h2><p id="mode-note"></p></div>
+        <div class="overview-metrics">
+          <article><strong id="node-count">—</strong><span>已记录节点</span></article>
+          <article><strong id="alert-count">—</strong><span>活动预警</span></article>
+          <article><strong id="trace-count">—</strong><span>快照内事务</span></article>
+          <article><strong id="observed-count">—</strong><span>确认在线节点</span></article>
+        </div>
+      </section>
+
+      <nav class="workspace-nav" aria-label="监控区">
+        <button type="button" data-section="network" aria-pressed="true">网络拓扑 <small>Topology</small></button>
+        <button type="button" data-section="alerts" aria-pressed="false">服务器预警 <small>Alerts</small></button>
+        <button type="button" data-section="trends" aria-pressed="false">历史性能趋势 <small>Trends</small></button>
+        <button type="button" data-section="checks" aria-pressed="false">故障测试中心 <small>Checks</small></button>
+      </nav>
+
+      <section class="workspace panel" data-view="network">
+        <header class="panel-heading"><div><p class="eyebrow">02 / NETWORK</p><h2>网络拓扑与事务回放</h2><p>选择已观测事务查看阶段，拖动节点可调整布局；动画表现的是观测数据，不是现场抓包。</p></div></header>
+        <div id="topology-host" aria-label="网络拓扑"></div>
+        <div class="panel-heading sub-heading"><h3>节点资源 / Hosts</h3><p>未知指标不使用 0 替代。</p></div>
+        <div id="host-grid" class="host-grid"></div>
+      </section>
+
+      <section class="workspace panel" data-view="alerts" hidden>
+        <header class="panel-heading"><div><p class="eyebrow">03 / ALERTS</p><h2>服务器预警</h2><p>显示已记录的指标预警及恢复，不代表未列出的服务健康正常。</p></div></header>
+        <div id="alert-grid" class="data-grid"></div>
+      </section>
+      <section class="workspace panel" data-view="trends" hidden>
+        <header class="panel-heading"><div><p class="eyebrow">04 / HISTORY</p><h2>历史性能趋势</h2><p>使用实际已记录分母，缺测时段不补值。统计不是全部业务活动或在线率。</p></div><div class="range-group" aria-label="历史时间范围"><button type="button" data-range="24h" aria-pressed="true">24 小时</button><button type="button" data-range="7d" aria-pressed="false">7 天</button></div></header>
+        <div class="panel-heading sub-heading"><div><h3>服务器资源历史 / Resource history</h3><p>每点为实际样本均值，附有效样本数。缺测不是零值，不推算在线率。</p></div><div class="resource-controls"><label>节点 <select id="resource-node" aria-label="资源历史节点"></select></label><label>指标 <select id="resource-metric" aria-label="资源历史指标"><option value="cpu">CPU</option><option value="memory">内存</option><option value="disk">磁盘</option></select></label></div></div>
+        <div id="resource-summary" class="overview-metrics trend-metrics"></div>
+        <div id="resource-chart"></div>
+        <div class="scrollbox" tabindex="0" aria-label="资源历史样本表"><table class="resource-table"><thead><tr><th>时段</th><th>实测均值</th><th>有效样本数</th></tr></thead><tbody id="resource-rows"></tbody></table></div>
+        <div class="panel-heading sub-heading"><h3>业务事务趋势 / Request trend</h3><p>按已记录请求分桶，不填补缺测。</p></div>
+        <div id="trend-summary" class="overview-metrics trend-metrics"></div>
+        <div id="trend-chart"></div>
+        <div class="scrollbox" tabindex="0" aria-label="按时间列出的历史数据"><table><thead><tr><th>时间</th><th>观测请求</th><th>完成</th><th>失败</th><th>终止分母</th><th>失败率</th><th>P95 耗时</th><th>覆盖情况</th></tr></thead><tbody id="trend-rows"></tbody></table></div>
+        <p class="footnote">失败率 = 已记录失败 ÷ 已记录完成与失败之和。未结束或未分类不计分母；无分母显示“未知”。P95 仅展示源端每段上报值，不把分位数跨时间段平均。</p>
+      </section>
+      <section class="workspace panel" data-view="checks" hidden>
+        <header class="panel-heading"><div><p class="eyebrow">05 / LOCAL DIAGNOSTICS</p><h2>故障测试中心</h2><p>只执行监控中心定义的固定本机自检。不会扫描外网、发起业务、使用自定义目标或进行漏洞扫描。</p></div></header>
+        <div class="check-actions">
+          <article class="data-card"><h3>监控存储 / Storage</h3><p>检查监控存储本机状态。</p><button type="button" data-check="storage">准备执行</button></article>
+          <article class="data-card"><h3>监控服务 / Monitor</h3><p>检查社区版监控服务自身状态。</p><button type="button" data-check="monitor">准备执行</button></article>
+        </div>
+        <p id="check-status" role="status" aria-live="polite">不会自动执行测试。</p>
+        <h3 class="result-heading">已记录检查结果</h3>
+        <div id="check-grid" class="data-grid"></div>
+      </section>
+    </div>
+    <footer><span>Serial Test Web • Community</span><span>Local-first · No external assets · Evidence over assumptions</span></footer>
+  </main>
+  <dialog id="confirm-check" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <p class="eyebrow">CONFIRM / LOCAL ONLY</p>
+      <h2 id="confirm-title">确认执行本机自检</h2>
+      <p id="confirm-description"></p>
+      <p>不会测试外部地址，不会修改服务或业务数据。一次提交只执行一个固定检查。</p>
+      <div class="dialog-actions"><button type="submit" value="cancel">取消</button><button type="submit" value="run" id="confirm-run" class="primary">确认执行一次</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
